@@ -1,0 +1,5 @@
+fastapi==0.141.1
+uvicorn==0.52.1
+PyYAML==6.0.3
+Pillow==13.0.0
+python-multipart==0.0.32

@@ -1,0 +1,326 @@
+[
+  {
+    "id": "quality-completeness",
+    "category": "quality",
+    "title": "Заполненность поля",
+    "en": "Field completeness",
+    "abbr": "Completeness",
+    "unit": "%",
+    "summary": "Доля записей, где обязательное поле заполнено по правилам предметной области.",
+    "example": "В 975 из 1 000 записей указан email: заполненность 97,5%.",
+    "grain": "Строка, для которой поле обязательно",
+    "window": "Партия или снимок таблицы",
+    "filters": "Опциональные поля считать отдельно",
+    "edgeCases": "Пустая партия не свидетельствует о стопроцентном качестве.",
+    "pitfalls": "Пустая строка и «unknown» могут формально не быть NULL, но не содержать информацию.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "Заполненные значения / Проверенные строки × 100%"
+      },
+      {
+        "mode": "fraction",
+        "label": "Доля в процентах",
+        "numerator": "Заполненные значения",
+        "denominator": "Проверенные строки",
+        "suffix": "× 100%"
+      }
+    ],
+    "tags": [
+      "качество данных"
+    ],
+    "description": "Здесь NULL и пустая строка считаются пропуском. Для проверки допустимости email нужна отдельная метрика.",
+    "sources": "customers(customer_id bigint, email text): одна строка на клиента, для которого email обязателен.",
+    "snippets": [
+      {
+        "lang": "PostgreSQL",
+        "title": "Пример на подготовленных данных",
+        "code": "SELECT count(*) AS checked_rows,\n       count(*) FILTER (\n         WHERE nullif(btrim(email), '') IS NOT NULL\n       ) AS filled_rows,\n       100.0 * count(*) FILTER (\n         WHERE nullif(btrim(email), '') IS NOT NULL\n       ) / nullif(count(*), 0) AS completeness_pct\nFROM customers;"
+      },
+      {
+        "lang": "ClickHouse",
+        "title": "Заполненность после приведения NULL к пустой строке",
+        "code": "SELECT count() AS checked_rows,\n       countIf(notEmpty(trimBoth(ifNull(email, '')))) AS filled_rows,\n       100.0 * filled_rows / nullIf(checked_rows, 0) AS completeness_pct\nFROM customers;"
+      },
+      {
+        "lang": "Oracle",
+        "title": "Заполненность с учётом правил пустой строки",
+        "code": "SELECT COUNT(*) AS checked_rows,\n       COUNT(CASE WHEN TRIM(email) IS NOT NULL THEN 1 END) AS filled_rows,\n       100 * COUNT(CASE WHEN TRIM(email) IS NOT NULL THEN 1 END)\n           / NULLIF(COUNT(*), 0) AS completeness_pct\nFROM customers;"
+      }
+    ]
+  },
+  {
+    "id": "quality-duplicate-row-rate",
+    "category": "quality",
+    "title": "Доля лишних дубликатов ключа",
+    "en": "Duplicate key excess rate",
+    "abbr": "Duplicates",
+    "unit": "%",
+    "summary": "Считает записи сверх одной допустимой строки на бизнес-ключ.",
+    "example": "В 100 строках с ключом 96 уникальных ключей: 4%.",
+    "grain": "Строка с бизнес-ключом",
+    "window": "Партия или накопленный слой",
+    "filters": "Отдельно показать долю пропусков ключа",
+    "edgeCases": "Три повтора одного ключа дают две лишние строки.",
+    "pitfalls": "Не считать дубликатами разные события одного клиента, если ключом должен быть event_id.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "(Строки с непустым ключом − уникальные ключи) / строки с непустым ключом × 100%"
+      }
+    ],
+    "tags": [
+      "качество данных"
+    ],
+    "description": "Для диагностики дополнительно получите кратность каждого ключа через GROUP BY event_id. Не удаляйте дубли автоматически, пока не выясните причины и правило выбора строки.",
+    "sources": "events(event_id text): одна строка на загрузившееся событие; ID без пустых строк.",
+    "snippets": [
+      {
+        "lang": "PostgreSQL",
+        "title": "Пример на подготовленных данных",
+        "code": "SELECT count(event_id) AS keyed_rows,\n       count(DISTINCT event_id) AS distinct_keys,\n       100.0 * (count(event_id) - count(DISTINCT event_id))\n         / nullif(count(event_id), 0) AS duplicate_excess_pct\nFROM events;"
+      },
+      {
+        "lang": "Hive",
+        "title": "Лишние строки на event_id",
+        "code": "SELECT keys_seen,\n       unique_keys,\n       CASE WHEN keys_seen > 0\n            THEN 100.0 * (keys_seen - unique_keys) / keys_seen END AS duplicate_excess_pct\nFROM (\n  SELECT COUNT(event_id) AS keys_seen, COUNT(DISTINCT event_id) AS unique_keys\n  FROM events\n) counts;"
+      },
+      {
+        "lang": "Impala",
+        "title": "Лишние строки на event_id",
+        "code": "SELECT keys_seen,\n       unique_keys,\n       CASE WHEN keys_seen > 0\n            THEN 100.0 * (keys_seen - unique_keys) / keys_seen END AS duplicate_excess_pct\nFROM (\n  SELECT COUNT(event_id) AS keys_seen, COUNT(DISTINCT event_id) AS unique_keys\n  FROM events\n) counts;"
+      }
+    ]
+  },
+  {
+    "id": "quality-validity",
+    "category": "quality",
+    "title": "Доля валидных значений",
+    "en": "Validity rate",
+    "abbr": "Validity",
+    "unit": "%",
+    "summary": "Показывает, сколько записей удовлетворяет заранее заданному правилу допустимости.",
+    "example": "Из 500 валютных кодов 490 есть в принятом справочнике: 98%.",
+    "grain": "Строка и версия правила",
+    "window": "Проверяемая партия",
+    "filters": "Определить, считать ли NULL невалидным или исключать с отдельным учётом",
+    "edgeCases": "Пустой реестр допустимых значений делает проверку бессмысленной.",
+    "pitfalls": "Валидность формата не гарантирует фактическую точность значения.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "Прошли правило / Проверенные строки × 100%"
+      },
+      {
+        "mode": "fraction",
+        "label": "Доля в процентах",
+        "numerator": "Прошли правило",
+        "denominator": "Проверенные строки",
+        "suffix": "× 100%"
+      }
+    ],
+    "tags": [
+      "качество данных"
+    ],
+    "related": [
+      "quality-completeness",
+      "quality-schema-compliance"
+    ]
+  },
+  {
+    "id": "quality-freshness",
+    "category": "quality",
+    "title": "Возраст последних доступных данных",
+    "en": "Data freshness lag",
+    "abbr": "Freshness",
+    "unit": "минуты",
+    "summary": "Время между контрольным моментом и последней доступной временной меткой события.",
+    "example": "Проверка в 12:00 UTC, последнее событие в 11:47 UTC: лаг 13 минут.",
+    "grain": "Источник или таблица",
+    "window": "Снимок на момент мониторинга",
+    "filters": "Для опаздывающих данных отдельно измерять время загрузки",
+    "edgeCases": "Нет подходящих строк — неизвестно; метка из будущего — сигнал ошибки часов.",
+    "pitfalls": "Редкий поток может быть здоровым без свежих событий; время обновления пайплайна следует отличать от времени события.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "Момент проверки − max(event_at)"
+      }
+    ],
+    "tags": [
+      "качество данных"
+    ],
+    "description": "Чтобы измерить задержку загрузки каждой записи, нужны обе метки: время события и время доступности. Здесь измеряется только возраст самого свежего события.",
+    "sources": "events(event_at timestamptz): timestamp фактического события, не время загрузки.",
+    "snippets": [
+      {
+        "lang": "PostgreSQL",
+        "title": "Пример на подготовленных данных",
+        "code": "SELECT max(event_at) AS latest_event_at,\n       extract(epoch FROM (current_timestamp - max(event_at))) / 60\n         AS lag_minutes\nFROM events;"
+      }
+    ],
+    "related": [
+      "quality-on-time-arrival",
+      "quality-volume-deviation"
+    ]
+  },
+  {
+    "id": "quality-foreign-key-match",
+    "category": "quality",
+    "title": "Доля записей с найденным справочным ключом",
+    "en": "Referential integrity match rate",
+    "abbr": "FK match",
+    "unit": "%",
+    "summary": "Показывает долю записей, для которых есть соответствующая строка в другом наборе данных.",
+    "example": "Из 990 непустых ссылок 980 нашли клиента: ≈98,99%.",
+    "grain": "Строка таблицы фактов, содержащая ссылку",
+    "window": "На согласованных снимках таблиц",
+    "filters": "Указать ключ и правила времени действия справочника",
+    "edgeCases": "NULL и отсутствие ссылки в справочнике входят в разные проверки.",
+    "pitfalls": "Обычный JOIN на неуникальном справочнике может раздуть число найденных строк.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "Непустые ссылки, найденные в справочнике / Все непустые ссылки × 100%"
+      },
+      {
+        "mode": "fraction",
+        "label": "Доля в процентах",
+        "numerator": "Непустые ссылки, найденные в справочнике",
+        "denominator": "Все непустые ссылки",
+        "suffix": "× 100%"
+      }
+    ],
+    "tags": [
+      "качество данных"
+    ],
+    "description": "EXISTS не удваивает заказ, даже если справочник ошибочно содержит несколько строк с одним ключом. Уникальность справочника проверяется отдельно.",
+    "sources": "orders(order_id bigint, customer_id bigint) и customers(customer_id bigint): проверка ссылок из заказов на клиентов в одном снимке.",
+    "snippets": [
+      {
+        "lang": "PostgreSQL",
+        "title": "Пример на подготовленных данных",
+        "code": "SELECT count(*) AS keyed_orders,\n       100.0 * count(*) FILTER (\n         WHERE EXISTS (\n           SELECT 1 FROM customers c WHERE c.customer_id = o.customer_id\n         )\n       ) / nullif(count(*), 0) AS match_pct\nFROM orders o\nWHERE o.customer_id IS NOT NULL;"
+      }
+    ]
+  },
+  {
+    "id": "quality-volume-deviation",
+    "category": "quality",
+    "title": "Отклонение объёма данных",
+    "en": "Data volume deviation",
+    "abbr": "Volume Δ",
+    "unit": "%",
+    "summary": "Сравнивает размер партии с ожидаемым объёмом для сопоставимого периода.",
+    "example": "Загрузили 8 000 строк при ожидании 10 000: −20%.",
+    "grain": "Партия данных",
+    "window": "Час или день, как в базовой линии",
+    "filters": "База может быть медианой последних сопоставимых полных периодов",
+    "edgeCases": "При нулевой ожидаемой величине показывать только абсолютное отклонение.",
+    "pitfalls": "Сравнивать понедельник с понедельником, а не с праздничным воскресеньем.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "(Фактические строки / ожидаемые строки − 1) × 100%"
+      }
+    ],
+    "tags": [
+      "качество данных"
+    ]
+  },
+  {
+    "id": "quality-reconciliation-gap",
+    "category": "quality",
+    "title": "Расхождение при сверке",
+    "en": "Reconciliation gap",
+    "abbr": "Recon Δ",
+    "unit": "валюта или строки",
+    "summary": "Измеряет разницу между агрегатом источника и независимым контрольным агрегатом.",
+    "example": "Витрина: 1 004 300 ₽, контроль: 1 000 000 ₽. Разница +4 300 ₽.",
+    "grain": "Отчётное окно и измерение сверки",
+    "window": "Согласованные точки отсечения",
+    "filters": "Согласовать состав и уровень агрегации обеих сторон",
+    "edgeCases": "Компенсирующиеся ошибки могут дать нулевую общую разницу; сверять также по группам.",
+    "pitfalls": "Не сравнивать суммы из разных валют, статусов, дат учёта или налоговых режимов.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "Агрегат витрины − агрегат контроля"
+      }
+    ],
+    "tags": [
+      "качество данных"
+    ]
+  },
+  {
+    "id": "quality-schema-compliance",
+    "category": "quality",
+    "title": "Прохождение проверок схемы",
+    "en": "Schema contract pass rate",
+    "abbr": "Schema pass",
+    "unit": "%",
+    "summary": "Доля партий, которые полностью выдержали договор по структуре данных.",
+    "example": "94 из 100 партий соблюли схему: 94%.",
+    "grain": "Партия и версия схемы",
+    "window": "День или неделя",
+    "filters": "Фиксировать набор обязательных полей, типы и совместимые добавления",
+    "edgeCases": "Если схема изменилась в окне, показать результат по версиям.",
+    "pitfalls": "Критичный сбой нельзя скрывать высоким общим процентом; нужны детали по каждому обязательному полю.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "Партии, прошедшие обязательные проверки / Проверенные партии × 100%"
+      },
+      {
+        "mode": "fraction",
+        "label": "Доля в процентах",
+        "numerator": "Партии, прошедшие обязательные проверки",
+        "denominator": "Проверенные партии",
+        "suffix": "× 100%"
+      }
+    ],
+    "tags": [
+      "качество данных"
+    ]
+  },
+  {
+    "id": "quality-on-time-arrival",
+    "category": "quality",
+    "title": "Доля записей, доставленных вовремя",
+    "en": "On-time data arrival rate",
+    "abbr": "On-time",
+    "unit": "%",
+    "summary": "Измеряет, сколько записей появилось до дедлайна после времени события.",
+    "example": "При допуске 15 минут вовремя дошли 4 800 из 5 000 строк: 96%.",
+    "grain": "Событие, для которого известны обе метки",
+    "window": "Когорта событий одного окна",
+    "filters": "Отдельно проверять пропавшие события: неполученные строки не измеряются этой долей",
+    "edgeCases": "Отрицательные лаги нужно диагностировать, а не засчитывать как своевременные.",
+    "pitfalls": "Считать только записи, у которых к моменту отсечения было достаточно времени для доставки.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "Строки с лагом ≤ порога / Проверенные строки × 100%"
+      },
+      {
+        "mode": "fraction",
+        "label": "Доля в процентах",
+        "numerator": "Строки с лагом ≤ порога",
+        "denominator": "Проверенные строки",
+        "suffix": "× 100%"
+      }
+    ],
+    "tags": [
+      "качество данных"
+    ]
+  }
+]

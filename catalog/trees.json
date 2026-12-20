@@ -1,0 +1,102 @@
+[
+  {
+    "id": "revenue-tree",
+    "title": "Из чего складывается выручка",
+    "description": "Учебное дерево. При одинаковом периоде, валюте и наборе завершённых заказов: выручка = заказы × средний чистый чек.",
+    "nodes": [
+      {
+        "metric": "revenue",
+        "x": 285,
+        "y": 38
+      },
+      {
+        "metric": "orders",
+        "x": 120,
+        "y": 146
+      },
+      {
+        "metric": "avg-order-value",
+        "x": 450,
+        "y": 146
+      },
+      {
+        "metric": "purchase-conversion",
+        "x": 27,
+        "y": 253
+      },
+      {
+        "metric": "refund-rate-orders",
+        "x": 560,
+        "y": 55
+      }
+    ],
+    "edges": [
+      {
+        "id": "orders-to-revenue",
+        "source": "orders",
+        "target": "revenue",
+        "kind": "formula",
+        "description": "Число завершённых заказов из того же периода и контура."
+      },
+      {
+        "id": "aov-to-revenue",
+        "source": "avg-order-value",
+        "target": "revenue",
+        "kind": "formula",
+        "description": "Чистая сумма на завершённый заказ в той же валюте."
+      },
+      {
+        "id": "conversion-to-orders",
+        "source": "purchase-conversion",
+        "target": "orders",
+        "kind": "influence",
+        "description": "Связь требует проверки: на число заказов также влияют трафик и число покупок на человека."
+      },
+      {
+        "id": "refund-guardrail",
+        "source": "refund-rate-orders",
+        "target": "revenue",
+        "kind": "guardrail",
+        "description": "Положительное изменение выручки отдельно проверяют на рост доли возвратов."
+      }
+    ]
+  },
+  {
+    "id": "retention-tree",
+    "title": "Возвращаются ли пользователи?",
+    "description": "Сопоставляем D1 и D7 для одних и тех же когорт. Активация — гипотеза о факторе удержания, а не слагаемое и не доказанная причина.",
+    "nodes": [
+      {
+        "metric": "retention-day-7",
+        "x": 286,
+        "y": 38
+      },
+      {
+        "metric": "retention-day-1",
+        "x": 100,
+        "y": 164
+      },
+      {
+        "metric": "activation-rate",
+        "x": 478,
+        "y": 164
+      }
+    ],
+    "edges": [
+      {
+        "id": "d1-d7",
+        "source": "retention-day-1",
+        "target": "retention-day-7",
+        "kind": "together",
+        "description": "Используем совместно; у каждой метрики своё дозревшее окно."
+      },
+      {
+        "id": "activation-d7",
+        "source": "activation-rate",
+        "target": "retention-day-7",
+        "kind": "influence",
+        "description": "Проверяем гипотезу, что завершение первого полезного действия помогает вернуться."
+      }
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+services:
+  metric-index:
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:8092:8092"
+    volumes:
+      - metric-index-db:/data
+      - ./catalog:/app/catalog:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8092/api/health', timeout=2).close()"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 8s
+
+volumes:
+  metric-index-db:

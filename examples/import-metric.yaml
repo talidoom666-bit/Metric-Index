@@ -1,0 +1,27 @@
+version: 1
+sections:
+  - id: my-reporting
+    title: Мои отчёты
+    parent: operations
+    order: 130
+metrics:
+  - id: completed-task-share-demo
+    category: my-reporting
+    title: Доля закрытых заявок
+    en: Ticket completion rate
+    summary: Доля заявок из выбранной когорты, закрытых в течение семи дней с регистрации.
+    description: >-
+      Берём заявки, созданные за неделю, и даём каждой ровно семь дней на закрытие.
+      Сравниваем только завершённые окна.
+    grain: Одна заявка, одна строка в выборке.
+    window: Семь суток с момента регистрации, расчёт в UTC.
+    edgeCases: Если заявок не было, показатель не определён.
+    unit: "%"
+    example: Из 50 заявок 40 закрыли вовремя. Доля = 80%.
+    formulas:
+      - mode: fraction
+        label: Доля закрытых за 7 дней
+        numerator: Заявки, закрытые за 7 суток
+        denominator: Все заявки выбранной когорты
+        suffix: "× 100%"
+    tags: [заявки, операционная аналитика]

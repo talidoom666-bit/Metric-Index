@@ -1,0 +1,14 @@
+[
+  {"id":"product","title":"Продуктовая аналитика","parent":null,"order":10},
+  {"id":"activity","title":"Пользовательская активность","parent":null,"order":20},
+  {"id":"retention","title":"Удержание и отток","parent":null,"order":30},
+  {"id":"finance","title":"Финансовые метрики","parent":null,"order":40},
+  {"id":"marketing","title":"Маркетинговая аналитика","parent":null,"order":50},
+  {"id":"funnels","title":"Воронки и конверсии","parent":null,"order":60},
+  {"id":"experiments","title":"A/B-тестирование","parent":null,"order":70},
+  {"id":"statistics","title":"Статистика","parent":null,"order":80},
+  {"id":"quality","title":"Качество данных","parent":null,"order":90},
+  {"id":"operations","title":"BI и операционная аналитика","parent":null,"order":100},
+  {"id":"customer","title":"Клиентский опыт","parent":null,"order":110},
+  {"id":"commerce","title":"Электронная коммерция","parent":null,"order":120}
+]

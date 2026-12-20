@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "sections": [
+    {"id": "delivery-demo", "title": "Доставка", "parent": "operations", "order": 140}
+  ],
+  "metrics": [
+    {
+      "id": "delivered-parcel-share-demo",
+      "category": "delivery-demo",
+      "title": "Доля доставленных посылок",
+      "summary": "Доля отправлений выбранной когорты, для которых зафиксировано вручение.",
+      "unit": "%",
+      "formulas": [
+        {"mode": "latex", "label": "Основной вариант", "value": "P = \\frac{N_{\\mathrm{delivered}}}{N_{\\mathrm{sent}}} \\times 100\\%"}
+      ],
+      "example": "Из 200 посылок вручены 180. Доля доставленных — 90%.",
+      "notes": "Сравниваем когорты с одинаковым временем на доставку."
+    }
+  ],
+  "trees": []
+}

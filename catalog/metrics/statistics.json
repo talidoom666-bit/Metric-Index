@@ -1,0 +1,316 @@
+[
+  {
+    "id": "statistics-mean",
+    "category": "statistics",
+    "title": "Среднее арифметическое",
+    "en": "Arithmetic mean",
+    "abbr": "Mean",
+    "unit": "единица наблюдения",
+    "summary": "Равномерно распределяет суммарное значение между наблюдениями.",
+    "example": "Для 2, 4 и 9 среднее равно 5.",
+    "grain": "Наблюдение с известным значением",
+    "window": "Интервал отбора выборки",
+    "filters": "Явно трактовать NULL и нули",
+    "edgeCases": "Пустая выборка не имеет среднего.",
+    "pitfalls": "Не усреднять средние групп одинаковым весом при разных размерах групп.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "Сумма значений / Число значений"
+      }
+    ],
+    "tags": [
+      "статистика"
+    ],
+    "related": [
+      "statistics-weighted-mean",
+      "statistics-median"
+    ]
+  },
+  {
+    "id": "statistics-median",
+    "category": "statistics",
+    "title": "Медиана",
+    "en": "Median",
+    "abbr": "P50",
+    "unit": "единица наблюдения",
+    "summary": "Делит упорядоченные значения пополам и меньше среднего реагирует на отдельные выбросы.",
+    "example": "Медиана для 2, 3, 5, 50 равна 4.",
+    "grain": "Одно значение показателя",
+    "window": "Период отбора наблюдений",
+    "filters": "Указать метод интерполяции для чисел",
+    "edgeCases": "Медианы разных групп нельзя усреднять для получения общей медианы.",
+    "pitfalls": "Медиана может скрывать изменения у небольшой, но важной части пользователей.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "Серединное значение; при чётном n — среднее двух центральных"
+      }
+    ],
+    "tags": [
+      "статистика"
+    ],
+    "description": "Медиана удобна для типичного времени ожидания, когда распределение сильно скошено вправо. Для нагрузки на поддержку дополнительно смотрите хвост, например P95.",
+    "sources": "observations(value numeric): по строке на наблюдение; NULL означает, что измерения не было.",
+    "snippets": [
+      {
+        "lang": "PostgreSQL",
+        "title": "Пример на подготовленных данных",
+        "code": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY value) AS median\nFROM observations\nWHERE value IS NOT NULL;"
+      }
+    ],
+    "links": [
+      {
+        "title": "PostgreSQL: агрегатные функции",
+        "url": "https://www.postgresql.org/docs/current/functions-aggregate.html"
+      }
+    ]
+  },
+  {
+    "id": "statistics-p95",
+    "category": "statistics",
+    "title": "95-й перцентиль",
+    "en": "95th percentile",
+    "abbr": "P95",
+    "unit": "единица наблюдения",
+    "summary": "Описывает границу верхнего хвоста: приблизительно 95% наблюдений не выше неё.",
+    "example": "В сортированном ряду 1…100 метод ближайшего ранга даст 95, линейная интерполяция — 95,05.",
+    "grain": "Одно наблюдение показателя",
+    "window": "Общий период расчёта",
+    "filters": "Метод квантиля указывать рядом с результатом",
+    "edgeCases": "На малом числе наблюдений P95 нестабилен.",
+    "pitfalls": "Среднее дневных P95 не равно недельному P95.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "Квантиль уровня 0,95 по выбранному алгоритму"
+      }
+    ],
+    "tags": [
+      "статистика"
+    ],
+    "description": "PostgreSQL percentile_cont использует линейную интерполяцию. Для выбора реального наблюдения вместо интерполированного значения можно документировать percentile_disc как отдельный вариант.",
+    "sources": "response_times(elapsed_ms integer): одна строка на запрос; elapsed_ms неотрицателен.",
+    "snippets": [
+      {
+        "lang": "PostgreSQL",
+        "title": "Пример на подготовленных данных",
+        "code": "SELECT percentile_cont(0.95)\n       WITHIN GROUP (ORDER BY elapsed_ms) AS p95_ms,\n       count(elapsed_ms) AS observed_requests\nFROM response_times;"
+      }
+    ],
+    "related": [
+      "statistics-median",
+      "statistics-iqr",
+      "customer-first-response"
+    ],
+    "links": [
+      {
+        "title": "PostgreSQL: агрегатные функции",
+        "url": "https://www.postgresql.org/docs/current/functions-aggregate.html"
+      }
+    ]
+  },
+  {
+    "id": "statistics-iqr",
+    "category": "statistics",
+    "title": "Межквартильный размах",
+    "en": "Interquartile range",
+    "abbr": "IQR",
+    "unit": "единица наблюдения",
+    "summary": "Измеряет ширину центральных 50% наблюдений.",
+    "example": "Если Q₁ = 3, а Q₃ = 12, IQR равен 9.",
+    "grain": "Одно измерение",
+    "window": "Общее окно наблюдений",
+    "filters": "Фиксировать способ оценки квартилей",
+    "edgeCases": "IQR = 0 не гарантирует, что все значения одинаковы.",
+    "pitfalls": "Разные способы интерполяции квартилей дают небольшие расхождения.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "Q₃ − Q₁"
+      }
+    ],
+    "tags": [
+      "статистика"
+    ]
+  },
+  {
+    "id": "statistics-stddev",
+    "category": "statistics",
+    "title": "Выборочное стандартное отклонение",
+    "en": "Sample standard deviation",
+    "abbr": "SD",
+    "unit": "единица наблюдения",
+    "summary": "Описывает разброс значений вокруг среднего в исходных единицах.",
+    "example": "Для 2, 4 и 6 выборочное стандартное отклонение равно 2.",
+    "grain": "Одно наблюдение",
+    "window": "Одно окно измерения",
+    "filters": "Выборочный вариант требует деления на n−1",
+    "edgeCases": "При n < 2 выборочное SD не определено.",
+    "pitfalls": "Не путать разброс наблюдений со стандартной ошибкой среднего.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "√(Σ(xᵢ − x̄)² / (n − 1))"
+      },
+      {
+        "mode": "latex",
+        "label": "Математическая запись",
+        "value": "s=\\sqrt{\\frac{\\sum_{i=1}^{n}(x_i-\\bar{x})^2}{n-1}}"
+      }
+    ],
+    "tags": [
+      "статистика"
+    ],
+    "related": [
+      "statistics-standard-error",
+      "statistics-cv"
+    ]
+  },
+  {
+    "id": "statistics-standard-error",
+    "category": "statistics",
+    "title": "Стандартная ошибка среднего",
+    "en": "Standard error of the mean",
+    "abbr": "SEM",
+    "unit": "единица наблюдения",
+    "summary": "Оценивает статистическую неопределённость выборочного среднего.",
+    "example": "Если s = 12 и n = 36, SEM равна 2.",
+    "grain": "Независимая единица наблюдения",
+    "window": "Окно выборки",
+    "filters": "Согласовать независимую единицу с дизайном сбора",
+    "edgeCases": "Для взвешенных и зависимых наблюдений нужны иные оценки.",
+    "pitfalls": "Кластеризация и автокорреляция делают простую формулу слишком оптимистичной.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "s / √n для независимых наблюдений"
+      },
+      {
+        "mode": "latex",
+        "label": "Математическая запись",
+        "value": "SE(\\bar{x})=\\frac{s}{\\sqrt{n}}"
+      }
+    ],
+    "tags": [
+      "статистика"
+    ]
+  },
+  {
+    "id": "statistics-weighted-mean",
+    "category": "statistics",
+    "title": "Взвешенное среднее",
+    "en": "Weighted mean",
+    "abbr": "WMean",
+    "unit": "единица наблюдения",
+    "summary": "Усредняет значения с учётом их вклада: объёма, приоритета или заданного веса.",
+    "example": "Средние 10 и 20 при весах 90 и 10 дают 11, а не 15.",
+    "grain": "Группа или наблюдение",
+    "window": "Единое окно для значений и весов",
+    "filters": "Выбор весов должен соответствовать вопросу",
+    "edgeCases": "Если сумма весов равна нулю, среднее не определено.",
+    "pitfalls": "Общий процент по группам обычно взвешивается по их знаменателям, а не по числителям.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "Σ(xᵢ × wᵢ) / Σ(wᵢ)"
+      },
+      {
+        "mode": "latex",
+        "label": "Математическая запись",
+        "value": "\\frac{\\sum_i x_i w_i}{\\sum_i w_i}"
+      }
+    ],
+    "tags": [
+      "статистика"
+    ],
+    "description": "Вес строки без измерения исключается вместе со строкой. Если пропуски систематические, в отчёте нужно явно указать, какие группы выпали.",
+    "sources": "group_stats(metric numeric, weight numeric): одна строка на группу; weight неотрицателен.",
+    "snippets": [
+      {
+        "lang": "PostgreSQL",
+        "title": "Пример на подготовленных данных",
+        "code": "SELECT sum(metric * weight) / nullif(sum(weight), 0) AS weighted_mean\nFROM group_stats\nWHERE metric IS NOT NULL AND weight IS NOT NULL;"
+      },
+      {
+        "lang": "Greenplum",
+        "title": "Взвешенное среднее по агрегатам групп",
+        "code": "SELECT sum(metric * weight) / nullif(sum(weight), 0) AS weighted_mean\nFROM group_stats\nWHERE metric IS NOT NULL AND weight IS NOT NULL;"
+      },
+      {
+        "lang": "Python",
+        "title": "Взвешенное среднее с пропусками",
+        "code": "def weighted_mean(rows):\n    observed = [(value, weight) for value, weight in rows\n                if value is not None and weight is not None]\n    total_weight = sum(weight for _, weight in observed)\n    if total_weight == 0:\n        return None\n    return sum(value * weight for value, weight in observed) / total_weight\n\nassert weighted_mean([(10, 90), (20, 10), (None, 500)]) == 11"
+      },
+      {
+        "lang": "DAX",
+        "title": "Мера со взвешиванием по размеру групп",
+        "code": "Weighted Mean =\nVAR Observed = FILTER(group_stats, NOT ISBLANK(group_stats[metric]) && NOT ISBLANK(group_stats[weight]))\nRETURN DIVIDE(\n    SUMX(Observed, group_stats[metric] * group_stats[weight]),\n    SUMX(Observed, group_stats[weight])\n)"
+      }
+    ]
+  },
+  {
+    "id": "statistics-pearson",
+    "category": "statistics",
+    "title": "Корреляция Пирсона",
+    "en": "Pearson correlation",
+    "abbr": "r",
+    "unit": "от −1 до +1",
+    "summary": "Измеряет направление и силу линейной связи между двумя числовыми величинами.",
+    "example": "Для пар (1,2), (2,4), (3,6) r = 1.",
+    "grain": "Пара наблюдений X и Y",
+    "window": "Одинаковое окно для обеих величин",
+    "filters": "Исключать только неполные пары по заданному правилу",
+    "edgeCases": "При нулевой дисперсии одной переменной r не определён.",
+    "pitfalls": "Высокая корреляция не доказывает причинность; общий тренд может породить ложную связь.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "cov(X,Y) / (σX × σY)"
+      }
+    ],
+    "tags": [
+      "статистика"
+    ]
+  },
+  {
+    "id": "statistics-cv",
+    "category": "statistics",
+    "title": "Коэффициент вариации",
+    "en": "Coefficient of variation",
+    "abbr": "CV",
+    "unit": "%",
+    "summary": "Сравнивает разброс с масштабом среднего у показателей с осмысленным нулём.",
+    "example": "При среднем 50 и SD = 5 коэффициент вариации равен 10%.",
+    "grain": "Набор значений одной величины",
+    "window": "Единое окно для среднего и разброса",
+    "filters": "В версию включить только положительное ненулевое среднее",
+    "edgeCases": "При среднем около нуля метрика резко растёт и плохо интерпретируется.",
+    "pitfalls": "Сравнение температур в градусах Цельсия через CV не имеет стабильного смысла.",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Определение",
+        "value": "Стандартное отклонение / Среднее × 100%"
+      },
+      {
+        "mode": "fraction",
+        "label": "Доля в процентах",
+        "numerator": "Стандартное отклонение",
+        "denominator": "Среднее",
+        "suffix": "× 100%"
+      }
+    ],
+    "tags": [
+      "статистика"
+    ]
+  }
+]

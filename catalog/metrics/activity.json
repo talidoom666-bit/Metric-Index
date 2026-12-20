@@ -1,0 +1,287 @@
+[
+  {
+    "id": "dau",
+    "category": "activity",
+    "title": "Дневные активные пользователи",
+    "en": "Daily Active Users",
+    "summary": "Количество уникальных пользователей, совершивших определённое активное действие за календарный день.",
+    "unit": "пользователи",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Основной вариант",
+        "value": "COUNT(DISTINCT user_id) за календарный день"
+      }
+    ],
+    "example": "1000 событий загрузки документа сделали 420 пользователей: DAU = 420.",
+    "edgeCases": "День определяют в одном часовом поясе; технические пинги, тестовые пользователи и дубли не считаются активностью.",
+    "tags": [
+      "активность",
+      "DAU"
+    ],
+    "abbr": "DAU",
+    "business": "Показывает размер активной дневной аудитории, помогает отслеживать тренды и аномалии.",
+    "grain": "Один user_id на календарный день.",
+    "window": "Сутки по UTC; для продукта можно выбрать другой документированный пояс.",
+    "filters": "Событие document_open, идентифицируемый пользователь. В реальной витрине исключать тестовый и бот-трафик.",
+    "period": "Ежедневно.",
+    "sources": "metric_demo.users(user_id, signed_up_at), одна запись на регистрацию; metric_demo.events(user_id, event_name, event_at), одна запись на событие.",
+    "interpretation": "Рост DAU не обязательно означает рост глубины использования: смотреть вместе с действиями на пользователя и удержанием.",
+    "pitfalls": "Подменять уникальных пользователей числом событий или складывать DAU для оценки WAU.",
+    "related": [
+      "wau",
+      "mau",
+      "stickiness-dau-mau"
+    ],
+    "snippets": [
+      {
+        "lang": "PostgreSQL",
+        "title": "Запрос к демонстрационным таблицам",
+        "code": "SELECT (event_at AT TIME ZONE 'UTC')::date AS day_utc,\n       COUNT(DISTINCT user_id) AS dau\nFROM metric_demo.events\nWHERE event_name = 'document_open'\n  AND event_at >= timestamptz '2026-01-01 00:00+00'\n  AND event_at < timestamptz '2026-02-01 00:00+00'\nGROUP BY 1\nORDER BY 1;"
+      },
+      {
+        "lang": "ClickHouse",
+        "title": "Вариант для витрины ClickHouse с DateTime64 в UTC",
+        "code": "SELECT toDate(event_at, 'UTC') AS day_utc, uniqExact(user_id) AS dau\nFROM metric_demo.events\nWHERE event_name = 'document_open' AND isNotNull(user_id)\n  AND event_at >= toDateTime('2026-01-01 00:00:00', 'UTC')\n  AND event_at < toDateTime('2026-02-01 00:00:00', 'UTC')\nGROUP BY day_utc\nORDER BY day_utc;"
+      },
+      {
+        "lang": "Greenplum",
+        "title": "Точный подсчёт пользователей в день",
+        "code": "SELECT (event_at AT TIME ZONE 'UTC')::date AS day_utc,\n       COUNT(DISTINCT user_id) AS dau\nFROM metric_demo.events\nWHERE event_name = 'document_open'\n  AND event_at >= timestamptz '2026-01-01 00:00+00'\n  AND event_at < timestamptz '2026-02-01 00:00+00'\nGROUP BY 1\nORDER BY 1;"
+      },
+      {
+        "lang": "Oracle",
+        "title": "Дневные уникальные при TIMESTAMP WITH TIME ZONE",
+        "code": "SELECT TRUNC(CAST(SYS_EXTRACT_UTC(event_at) AS DATE)) AS day_utc,\n       COUNT(DISTINCT user_id) AS dau\nFROM metric_demo.events\nWHERE event_name = 'document_open'\n  AND SYS_EXTRACT_UTC(event_at) >= TIMESTAMP '2026-01-01 00:00:00'\n  AND SYS_EXTRACT_UTC(event_at) < TIMESTAMP '2026-02-01 00:00:00'\nGROUP BY TRUNC(CAST(SYS_EXTRACT_UTC(event_at) AS DATE))\nORDER BY day_utc;"
+      },
+      {
+        "lang": "Hive",
+        "title": "Витрина с отдельной колонкой day_utc типа DATE",
+        "code": "SELECT day_utc, COUNT(DISTINCT user_id) AS dau\nFROM metric_demo.events\nWHERE event_name = 'document_open'\n  AND day_utc >= CAST('2026-01-01' AS DATE)\n  AND day_utc < CAST('2026-02-01' AS DATE)\nGROUP BY day_utc\nORDER BY day_utc;"
+      },
+      {
+        "lang": "Impala",
+        "title": "Витрина с отдельной колонкой day_utc типа DATE",
+        "code": "SELECT day_utc, COUNT(DISTINCT user_id) AS dau\nFROM metric_demo.events\nWHERE event_name = 'document_open'\n  AND day_utc >= CAST('2026-01-01' AS DATE)\n  AND day_utc < CAST('2026-02-01' AS DATE)\nGROUP BY day_utc\nORDER BY day_utc;"
+      }
+    ]
+  },
+  {
+    "id": "wau",
+    "category": "activity",
+    "title": "Недельные активные пользователи",
+    "en": "Weekly Active Users",
+    "summary": "Уникальные активные пользователи за календарную неделю или последние семь дней по явно выбранному правилу.",
+    "unit": "пользователи",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Основной вариант",
+        "value": "COUNT(DISTINCT user_id) за 7 дней"
+      }
+    ],
+    "example": "В понедельник активны 100 человек, за все семь дней уникальных активных пользователей 310: WAU = 310.",
+    "edgeCases": "Нельзя складывать семь значений DAU: одни и те же пользователи попадут в несколько дней.",
+    "tags": [
+      "активность",
+      "WAU"
+    ],
+    "abbr": "WAU",
+    "grain": "Один user_id на семидневное окно.",
+    "window": "Семь календарных дней, заканчивающихся датой среза.",
+    "period": "Каждую неделю или ежедневно для скользящего окна.",
+    "sources": "metric_demo.users(user_id, signed_up_at), одна запись на регистрацию; metric_demo.events(user_id, event_name, event_at), одна запись на событие.",
+    "related": [
+      "dau",
+      "mau"
+    ],
+    "snippets": [
+      {
+        "lang": "PostgreSQL",
+        "title": "Запрос к демонстрационным таблицам",
+        "code": "SELECT COUNT(DISTINCT user_id) AS wau\nFROM metric_demo.events\nWHERE event_name = 'document_open'\n  AND event_at >= timestamptz '2026-01-01 00:00+00'\n  AND event_at < timestamptz '2026-01-08 00:00+00';"
+      }
+    ]
+  },
+  {
+    "id": "mau",
+    "category": "activity",
+    "title": "Месячные активные пользователи",
+    "en": "Monthly Active Users",
+    "summary": "Показывает, сколько разных пользователей проявили активность за месяц.",
+    "unit": "пользователи",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Основной вариант",
+        "value": "COUNT(DISTINCT user_id) за месяц"
+      }
+    ],
+    "example": "За сентябрь активное действие совершили 1400 разных пользователей: MAU = 1400.",
+    "edgeCases": "Календарный месяц и скользящее окно 30 дней дают разные результаты; подписывать выбранный вариант.",
+    "tags": [
+      "активность",
+      "MAU"
+    ],
+    "abbr": "MAU",
+    "grain": "Один user_id на календарный месяц.",
+    "window": "Январь по UTC в примере; на скользящем окне название дополнить периодом.",
+    "period": "Ежемесячно.",
+    "sources": "metric_demo.users(user_id, signed_up_at), одна запись на регистрацию; metric_demo.events(user_id, event_name, event_at), одна запись на событие.",
+    "related": [
+      "dau",
+      "wau",
+      "stickiness-dau-mau"
+    ],
+    "snippets": [
+      {
+        "lang": "PostgreSQL",
+        "title": "Запрос к демонстрационным таблицам",
+        "code": "SELECT COUNT(DISTINCT user_id) AS mau\nFROM metric_demo.events\nWHERE event_name = 'document_open'\n  AND event_at >= timestamptz '2026-01-01 00:00+00'\n  AND event_at < timestamptz '2026-02-01 00:00+00';"
+      }
+    ]
+  },
+  {
+    "id": "stickiness-dau-mau",
+    "category": "activity",
+    "title": "Доля дневной активности от месячной",
+    "en": "DAU/MAU Stickiness",
+    "summary": "Отношение дневной активной аудитории к месячной; прокси частоты использования продукта.",
+    "unit": "%",
+    "formulas": [
+      {
+        "mode": "fraction",
+        "label": "Основной вариант",
+        "numerator": "DAU на дату",
+        "denominator": "MAU за окно, заканчивающееся той же датой",
+        "suffix": "× 100%"
+      }
+    ],
+    "example": "DAU = 200, MAU = 1000, отношение DAU/MAU = 20%.",
+    "edgeCases": "Фиксацию одной даты и среднее дневных отношений хранить как разные способы отчётности.",
+    "tags": [
+      "активность"
+    ],
+    "description": "**Числитель:** dau на дату.\n\n**Знаменатель:** mau за окно, заканчивающееся той же датой.",
+    "related": [
+      "dau",
+      "mau"
+    ]
+  },
+  {
+    "id": "sessions-per-user",
+    "category": "activity",
+    "title": "Сессии на активного пользователя",
+    "en": "Sessions per Active User",
+    "summary": "Количество сессий на одного активного пользователя в одном окне наблюдения.",
+    "unit": "сессий на пользователя",
+    "formulas": [
+      {
+        "mode": "fraction",
+        "label": "Основной вариант",
+        "numerator": "Число сессий",
+        "denominator": "Число уникальных активных пользователей",
+        "suffix": ""
+      }
+    ],
+    "example": "1200 сессий на 400 активных пользователей: 3 сессии на пользователя.",
+    "edgeCases": "Нужно общее определение сессии: порог бездействия, обработка полуночи и перезапуска приложения.",
+    "tags": [
+      "активность"
+    ],
+    "description": "**Числитель:** число сессий.\n\n**Знаменатель:** число уникальных активных пользователей.",
+    "related": [
+      "active-days-per-user",
+      "engaged-session-rate"
+    ]
+  },
+  {
+    "id": "engaged-session-rate",
+    "category": "activity",
+    "title": "Доля вовлечённых сессий",
+    "en": "Engaged Session Rate",
+    "summary": "Доля сессий, удовлетворяющих правилам содержательного взаимодействия.",
+    "unit": "%",
+    "formulas": [
+      {
+        "mode": "fraction",
+        "label": "Основной вариант",
+        "numerator": "Сессии с признаком вовлечённости",
+        "denominator": "Все валидные сессии",
+        "suffix": "× 100%"
+      }
+    ],
+    "example": "240 из 400 сессий содержали полезное действие или длились не менее минуты: 60%.",
+    "edgeCases": "Это локальное правило; одноимённая метрика в разных аналитических системах может использовать другой порог и набор событий.",
+    "tags": [
+      "активность"
+    ],
+    "description": "**Числитель:** сессии с признаком вовлечённости.\n\n**Знаменатель:** все валидные сессии."
+  },
+  {
+    "id": "session-duration-median",
+    "category": "activity",
+    "title": "Медианная длительность сессии",
+    "en": "Median Session Duration",
+    "summary": "Медиана разницы между первым и последним наблюдаемыми действиями сессии.",
+    "unit": "секунды",
+    "formulas": [
+      {
+        "mode": "plain",
+        "label": "Основной вариант",
+        "value": "Медиана(время последнего события − время первого события)"
+      }
+    ],
+    "example": "Для сессий с длительностью 14, 35 и 130 с медиана равна 35 с.",
+    "edgeCases": "Для сессии с одним событием истинная длительность неизвестна; правило исключения или нулевой длительности нужно задокументировать.",
+    "tags": [
+      "активность"
+    ]
+  },
+  {
+    "id": "active-days-per-user",
+    "category": "activity",
+    "title": "Активные дни на пользователя",
+    "en": "Active Days per User",
+    "summary": "Среднее количество разных календарных дней, когда активный пользователь пользовался продуктом.",
+    "unit": "дней на пользователя",
+    "formulas": [
+      {
+        "mode": "fraction",
+        "label": "Основной вариант",
+        "numerator": "Число уникальных пар пользователь × активный день",
+        "denominator": "Число уникальных активных пользователей",
+        "suffix": ""
+      }
+    ],
+    "example": "За неделю 200 активных пользователей дали 460 пар пользователь-день: 2,3 дня.",
+    "edgeCases": "Числитель должен быть уникален по дням, а активность ночью группируют в принятом часовом поясе.",
+    "tags": [
+      "активность"
+    ],
+    "description": "**Числитель:** число уникальных пар пользователь × активный день.\n\n**Знаменатель:** число уникальных активных пользователей."
+  },
+  {
+    "id": "power-user-share",
+    "category": "activity",
+    "title": "Доля интенсивных пользователей",
+    "en": "Power User Share",
+    "summary": "Доля активной аудитории, которая достигла согласованного порога использования продукта.",
+    "unit": "%",
+    "formulas": [
+      {
+        "mode": "fraction",
+        "label": "Основной вариант",
+        "numerator": "Пользователи, достигшие порога интенсивности",
+        "denominator": "Активные пользователи периода",
+        "suffix": "× 100%"
+      }
+    ],
+    "example": "Из 1000 активных 180 пользовались продуктом не менее 5 из 7 дней: 18%.",
+    "edgeCases": "Порог зависит от естественной частоты продукта. Для квартальной отчётности ежедневное использование не обязательно означает ценность.",
+    "tags": [
+      "активность"
+    ],
+    "description": "**Числитель:** пользователи, достигшие порога интенсивности.\n\n**Знаменатель:** активные пользователи периода."
+  }
+]

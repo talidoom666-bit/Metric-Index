@@ -1,0 +1,619 @@
+{
+  "$defs": {
+    "CustomField": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "CustomField",
+      "type": "object"
+    },
+    "Edge": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "source": {
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Target",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "formula",
+            "derived",
+            "influence",
+            "together",
+            "guardrail"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "target",
+        "kind"
+      ],
+      "title": "Edge",
+      "type": "object"
+    },
+    "Formula": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "default": "plain",
+          "enum": [
+            "plain",
+            "latex",
+            "fraction"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "maxLength": 280,
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "default": "",
+          "maxLength": 3000,
+          "title": "Value",
+          "type": "string"
+        },
+        "numerator": {
+          "default": "",
+          "maxLength": 1400,
+          "title": "Numerator",
+          "type": "string"
+        },
+        "denominator": {
+          "default": "",
+          "maxLength": 1400,
+          "title": "Denominator",
+          "type": "string"
+        },
+        "suffix": {
+          "default": "",
+          "maxLength": 280,
+          "title": "Suffix",
+          "type": "string"
+        },
+        "variables": {
+          "items": {
+            "$ref": "#/$defs/Variable"
+          },
+          "maxItems": 25,
+          "title": "Variables",
+          "type": "array"
+        }
+      },
+      "title": "Formula",
+      "type": "object"
+    },
+    "ImageRef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "maxLength": 280,
+          "title": "Name",
+          "type": "string"
+        },
+        "alt": {
+          "default": "",
+          "maxLength": 280,
+          "title": "Alt",
+          "type": "string"
+        },
+        "width": {
+          "default": 1,
+          "maximum": 1600,
+          "minimum": 1,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "default": 1,
+          "maximum": 1600,
+          "minimum": 1,
+          "title": "Height",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "ImageRef",
+      "type": "object"
+    },
+    "Link": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "default": "",
+          "maxLength": 280,
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "kind": {
+          "default": "source",
+          "enum": [
+            "source",
+            "dashboard"
+          ],
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "Link",
+      "type": "object"
+    },
+    "Metric": {
+      "properties": {
+        "id": {
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 180,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "category": {
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Category",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 680,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "en": {
+          "default": "",
+          "maxLength": 280,
+          "title": "En",
+          "type": "string"
+        },
+        "abbr": {
+          "default": "",
+          "maxLength": 280,
+          "title": "Abbr",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Description",
+          "type": "string"
+        },
+        "business": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Business",
+          "type": "string"
+        },
+        "unit": {
+          "default": "",
+          "maxLength": 280,
+          "title": "Unit",
+          "type": "string"
+        },
+        "period": {
+          "default": "",
+          "maxLength": 280,
+          "title": "Period",
+          "type": "string"
+        },
+        "grain": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Grain",
+          "type": "string"
+        },
+        "window": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Window",
+          "type": "string"
+        },
+        "filters": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Filters",
+          "type": "string"
+        },
+        "edgeCases": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Edgecases",
+          "type": "string"
+        },
+        "example": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Example",
+          "type": "string"
+        },
+        "interpretation": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Interpretation",
+          "type": "string"
+        },
+        "useWhen": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Usewhen",
+          "type": "string"
+        },
+        "avoidWhen": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Avoidwhen",
+          "type": "string"
+        },
+        "pitfalls": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Pitfalls",
+          "type": "string"
+        },
+        "sources": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Sources",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Notes",
+          "type": "string"
+        },
+        "formulas": {
+          "items": {
+            "$ref": "#/$defs/Formula"
+          },
+          "maxItems": 24,
+          "title": "Formulas",
+          "type": "array"
+        },
+        "snippets": {
+          "items": {
+            "$ref": "#/$defs/Snippet"
+          },
+          "maxItems": 36,
+          "title": "Snippets",
+          "type": "array"
+        },
+        "tags": {
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 40,
+          "title": "Tags",
+          "type": "array"
+        },
+        "related": {
+          "items": {
+            "maxLength": 96,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Related",
+          "type": "array"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/Link"
+          },
+          "maxItems": 40,
+          "title": "Links",
+          "type": "array"
+        },
+        "custom": {
+          "items": {
+            "$ref": "#/$defs/CustomField"
+          },
+          "maxItems": 40,
+          "title": "Custom",
+          "type": "array"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/ImageRef"
+          },
+          "maxItems": 8,
+          "title": "Images",
+          "type": "array"
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "summary",
+        "id"
+      ],
+      "title": "Metric",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "metric": {
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Metric",
+          "type": "string"
+        },
+        "x": {
+          "default": 20,
+          "maximum": 3000,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "default": 20,
+          "maximum": 3000,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "metric"
+      ],
+      "title": "Node",
+      "type": "object"
+    },
+    "Section": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "maxLength": 96,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent"
+        },
+        "order": {
+          "default": 100,
+          "maximum": 100000,
+          "minimum": -100000,
+          "title": "Order",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "title",
+        "id"
+      ],
+      "title": "Section",
+      "type": "object"
+    },
+    "Snippet": {
+      "additionalProperties": false,
+      "properties": {
+        "lang": {
+          "enum": [
+            "PostgreSQL",
+            "ClickHouse",
+            "Greenplum",
+            "Oracle",
+            "Hive",
+            "Impala",
+            "SQL",
+            "Python",
+            "DAX"
+          ],
+          "title": "Lang",
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "maxLength": 280,
+          "title": "Title",
+          "type": "string"
+        },
+        "code": {
+          "maxLength": 15000,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lang",
+        "code"
+      ],
+      "title": "Snippet",
+      "type": "object"
+    },
+    "Tree": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Description",
+          "type": "string"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "maxItems": 100,
+          "title": "Nodes",
+          "type": "array"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "maxItems": 300,
+          "title": "Edges",
+          "type": "array"
+        }
+      },
+      "required": [
+        "title",
+        "id"
+      ],
+      "title": "Tree",
+      "type": "object"
+    },
+    "Variable": {
+      "additionalProperties": false,
+      "properties": {
+        "symbol": {
+          "default": "",
+          "maxLength": 280,
+          "title": "Symbol",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 280,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "title": "Variable",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "sections": {
+      "items": {
+        "$ref": "#/$defs/Section"
+      },
+      "maxItems": 1000,
+      "title": "Sections",
+      "type": "array"
+    },
+    "metrics": {
+      "items": {
+        "$ref": "#/$defs/Metric"
+      },
+      "maxItems": 10000,
+      "title": "Metrics",
+      "type": "array"
+    },
+    "trees": {
+      "items": {
+        "$ref": "#/$defs/Tree"
+      },
+      "maxItems": 200,
+      "title": "Trees",
+      "type": "array"
+    }
+  },
+  "title": "Pack",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
